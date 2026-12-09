@@ -1,3 +1,4 @@
+mod sync;
 use axum::{extract::State,http::{HeaderMap,StatusCode},routing::{get,post},Json,Router};
 use serde_json::{json,Value};
 use std::{env,io::Write,path::PathBuf,process::{Child,Command,Stdio},sync::{Arc,Mutex}};
@@ -11,6 +12,7 @@ struct Host {
     jar: PathBuf,
     java: String,
     heap: u32,
+    sync: Option<sync::Pack>,
 }
 type Shared=Arc<Mutex<Host>>;
 type Reply=(StatusCode,Json<Value>);
@@ -26,7 +28,7 @@ fn refresh(h:&mut Host)->std::io::Result<()> {
     Ok(())
 }
 fn state(h:&Host)->Value {
-    json!({"state":if h.stopping {"stopping"} else if h.child.is_some() {"process_running"} else {"offline"},"heap_mib":h.heap,"minecraft_ready":null})
+    json!({"state":if h.stopping {"stopping"} else if h.child.is_some() {"process_running"} else {"offline"},"heap_mib":h.heap,"minecraft_ready":null,"invite":h.sync.as_ref().map(|p| &p.code),"game_address":h.sync.as_ref().map(|p| &p.address)})
 }
 fn check(h:&mut Host,headers:&HeaderMap)->Result<(),Reply>{
     if !authorized(h,headers){return Err(reply(StatusCode::UNAUTHORIZED,json!({"error":"unauthorized"})));}
@@ -66,8 +68,8 @@ async fn main(){
     assert!(jar.starts_with(&dir),"Forge JAR must be inside FORGE_DIR");
     let heap=env::var("FORGE_HEAP_MIB").unwrap_or_else(|_|"3072".into()).parse::<u32>().expect("heap MiB");
     assert!((1024..=16384).contains(&heap),"heap must be 1024–16384 MiB");
-    let state=Arc::new(Mutex::new(Host{child:None,stopping:false,token,dir,jar,java:env::var("FORGE_JAVA").unwrap_or_else(|_|"java".into()),heap}));
-    let app=Router::new().route("/v1/host/status",get(status)).route("/v1/host/start",post(start)).route("/v1/host/stop",post(stop)).with_state(state);
+    let state=Arc::new(Mutex::new(Host{child:None,stopping:false,token,dir,jar,java:env::var("FORGE_JAVA").unwrap_or_else(|_|"java".into()),heap,sync:sync::Pack::load()}));
+    let app=Router::new().route("/v1/host/status",get(status)).route("/v1/host/start",post(start)).route("/v1/host/stop",post(stop)).route("/v1/sync/manifest",get(sync::manifest)).route("/v1/sync/package",get(sync::package)).with_state(state);
     let listener=tokio::net::TcpListener::bind("127.0.0.1:8788").await.expect("bind loopback");
     axum::serve(listener,app).await.expect("serve");
 }
