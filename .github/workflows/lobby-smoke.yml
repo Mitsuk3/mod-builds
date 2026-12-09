@@ -1,0 +1,16 @@
+name: Fold Craft lobby smoke test
+on:
+  push:
+    branches: [foldcraft-host]
+    paths:
+      - 'tests/lobby_smoke.py'
+      - '.github/workflows/lobby-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tests/lobby_smoke.py
