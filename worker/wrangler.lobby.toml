@@ -1,0 +1,10 @@
+name = "mitsuk3-foldcraft-lobby"
+main = "lobby.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+[[durable_objects.bindings]]
+name = "LOBBIES"
+class_name = "LobbyDirectory"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LobbyDirectory"]

@@ -1,0 +1,2 @@
+# Private lobby
+Five digits are a short discovery code, not an authentication credential. Random per-member capabilities, host approval before access to roster or game address, rate limits, max 8, 200 rooms. No external account. Skin PNG only, 64x32/64x64, consent at join. Cloud room leave never stops Forge; game server still requires origin. P2P code is published only after Terracotta starts LAN. Room expiry 1h P2P / 24h cloud inactivity; not a server shutdown. No game traffic or mod package storage here.
